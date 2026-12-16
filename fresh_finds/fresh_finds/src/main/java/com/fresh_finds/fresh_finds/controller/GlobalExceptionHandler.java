@@ -7,6 +7,7 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.multipart.MultipartException;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -28,6 +29,11 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(IllegalArgumentException.class)
     public ApiResponse handleIllegalArgumentException(IllegalArgumentException ex) {
         return ApiResponse.buildErrorResponse(ex.getMessage(), HttpStatus.BAD_REQUEST);
+    }
+
+    @ExceptionHandler(ResponseStatusException.class)
+    public ApiResponse handleResponseStatusException(ResponseStatusException ex) {
+        return ApiResponse.buildErrorResponse(ex.getReason(), HttpStatus.valueOf(ex.getStatusCode().value()));
     }
 
     @ExceptionHandler(MultipartException.class)

@@ -52,6 +52,8 @@ public class SecurityConfig {
                 // Public browsing endpoints - shop listing/search and category list
                 .requestMatchers(HttpMethod.POST, "/fresh-finds/api/v1/products/search").permitAll()
                 .requestMatchers(HttpMethod.GET, "/fresh-finds/api/v1/categories").permitAll()
+                // Public contact form
+                .requestMatchers(HttpMethod.POST, "/fresh-finds/api/v1/contact").permitAll()
                 // Admin only endpoints - POST to create products and categories
                 .requestMatchers(HttpMethod.POST, "/fresh-finds/api/v1/products").hasRole("ADMIN")
                 .requestMatchers(HttpMethod.POST, "/fresh-finds/api/v1/categories").hasRole("ADMIN")

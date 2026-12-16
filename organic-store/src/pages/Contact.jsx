@@ -1,17 +1,17 @@
 import React, { useState } from 'react';
+import { sendContactMessage } from '../services/api';
 
 const ADDRESS = 'Shivraj Nagar, Pimple Saudagar, Pimpri Chinchwad';
 const MAP_QUERY = encodeURIComponent(ADDRESS);
 const MAP_EMBED_URL = `https://www.google.com/maps?q=${MAP_QUERY}&z=16&output=embed`;
 const MAP_LINK_URL = `https://www.google.com/maps/search/?api=1&query=${MAP_QUERY}`;
 
+const EMPTY_FORM = { name: '', email: '', phone: '', message: '' };
+
 export default function Contact() {
-  const [formData, setFormData] = useState({
-    name: 'John Doe',
-    email: 'john@example.com',
-    phone: '+1 (555) 000-0000',
-    message: '',
-  });
+  const [formData, setFormData] = useState(EMPTY_FORM);
+  const [sending, setSending] = useState(false);
+  const [result, setResult] = useState(null); // { type: 'success' | 'error', text }
 
   const handleChange = (e) => {
     setFormData({
@@ -20,9 +20,21 @@ export default function Contact() {
     });
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    // Form submission logic would go here
+    if (sending) return;
+
+    setSending(true);
+    setResult(null);
+    try {
+      const response = await sendContactMessage(formData);
+      setResult({ type: 'success', text: response.message });
+      setFormData(EMPTY_FORM);
+    } catch (error) {
+      setResult({ type: 'error', text: error.message });
+    } finally {
+      setSending(false);
+    }
   };
 
   return (
@@ -75,6 +87,9 @@ export default function Contact() {
                     type="text"
                     name="name"
                     value={formData.name}
+                    placeholder="Your full name"
+                    maxLength={100}
+                    required
                     onChange={handleChange}
                     className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-fresh-green-600"
                   />
@@ -88,6 +103,9 @@ export default function Contact() {
                     type="email"
                     name="email"
                     value={formData.email}
+                    placeholder="you@example.com"
+                    maxLength={255}
+                    required
                     onChange={handleChange}
                     className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-fresh-green-600"
                   />
@@ -101,6 +119,8 @@ export default function Contact() {
                     type="tel"
                     name="phone"
                     value={formData.phone}
+                    placeholder="+91 98765 43210"
+                    maxLength={20}
                     onChange={handleChange}
                     className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-fresh-green-600"
                   />
@@ -113,6 +133,8 @@ export default function Contact() {
                   <textarea
                     name="message"
                     value={formData.message}
+                    maxLength={5000}
+                    required
                     onChange={handleChange}
                     placeholder="Write your message here..."
                     rows="6"
@@ -120,14 +142,26 @@ export default function Contact() {
                   ></textarea>
                 </div>
 
+                {result && (
+                  <p
+                    role={result.type === 'error' ? 'alert' : 'status'}
+                    className={`px-4 py-3 rounded-lg text-sm ${
+                      result.type === 'error' ? 'bg-red-50 text-red-700' : 'bg-fresh-green-50 text-fresh-green-700'
+                    }`}
+                  >
+                    {result.text}
+                  </p>
+                )}
+
                 <button
                   type="submit"
-                  className="bg-fresh-green-600 text-white px-6 py-3 rounded-lg font-semibold hover:bg-fresh-green-700 transition-colors flex items-center gap-2"
+                  disabled={sending}
+                  className="disabled:opacity-60 disabled:cursor-not-allowed bg-fresh-green-600 text-white px-6 py-3 rounded-lg font-semibold hover:bg-fresh-green-700 transition-colors flex items-center gap-2"
                 >
                   <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" />
                   </svg>
-                  Send Message
+                  {sending ? 'Sending...' : 'Send Message'}
                 </button>
               </form>
             </div>

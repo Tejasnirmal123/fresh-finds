@@ -805,6 +805,40 @@ export const resendOtp = async (email) => {
 };
 
 /**
+ * Send a message from the Contact page
+ * @param {Object} contactData - { name, email, phone, message }
+ * @returns {Promise<Object>} Response with a confirmation message
+ * @throws {Error} With a message that can be shown to the user
+ */
+export const sendContactMessage = async (contactData) => {
+  const fallbackMessage = "We couldn't send your message. Please call or email us instead.";
+  let response;
+  let body;
+
+  try {
+    response = await fetch(`${API_BASE_URL}/contact`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(contactData),
+    });
+    body = await response.json();
+  } catch (error) {
+    console.error('Error sending contact message:', error);
+    throw new Error(fallbackMessage);
+  }
+
+  if (response.ok && body.status === 'SUCCESS') {
+    return body.data;
+  }
+
+  // Error data is either { error: message } or { fieldName: message }
+  const details = response.status === 500 ? '' : Object.values(body.data || {}).join('. ');
+  throw new Error(details || fallbackMessage);
+};
+
+/**
  * Login user
  * @param {Object} credentials - Login credentials
  * @param {string} credentials.email - User email
