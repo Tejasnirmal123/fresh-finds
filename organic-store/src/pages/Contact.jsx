@@ -197,8 +197,8 @@ export default function Contact() {
                     <a href="tel:+918600848824" className="block text-gray-600 hover:text-fresh-green-700 mb-1">
                       +91 8600848824
                     </a>
-                    <a href="mailto:rohit.nirmal1495@gmail.com" className="break-all text-sm sm:text-base text-fresh-green-600 hover:text-fresh-green-700">
-                      rohit.nirmal1495@gmail.com
+                    <a href="mailto:rohitnirmal.nirmal1@gmail.com" className="break-all text-sm sm:text-base text-fresh-green-600 hover:text-fresh-green-700">
+                      rohitnirmal.nirmal1@gmail.com
                     </a>
                   </div>
                 </div>
