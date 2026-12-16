@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useLayoutEffect } from 'react';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
 import { setNavigationHandler, getCart } from './services/api';
 import Header from './components/Header';
@@ -35,7 +35,14 @@ function AppContent() {
   const handleNavigation = (page, data = null) => {
     setCurrentPage(page);
     setPageData(data);
+    // Covers clicking the link of the page that is already open
+    window.scrollTo(0, 0);
   };
+
+  // Always open a page at the top, before it is painted
+  useLayoutEffect(() => {
+    window.scrollTo(0, 0);
+  }, [currentPage]);
 
   // Set navigation handler for API calls (for 401 redirects)
   useEffect(() => {
