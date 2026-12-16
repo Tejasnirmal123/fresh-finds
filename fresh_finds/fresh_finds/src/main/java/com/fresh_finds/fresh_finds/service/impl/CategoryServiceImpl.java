@@ -4,6 +4,7 @@ import com.fresh_finds.fresh_finds.controller.request.CreateCategoryRequest;
 import com.fresh_finds.fresh_finds.controller.request.CreateCategoryMultipartRequest;
 import com.fresh_finds.fresh_finds.controller.response.CategoryResponse;
 import com.fresh_finds.fresh_finds.repository.CategoryRepository;
+import com.fresh_finds.fresh_finds.repository.ProductRepository;
 import com.fresh_finds.fresh_finds.repository.entity.Category;
 import com.fresh_finds.fresh_finds.service.CategoryService;
 import com.fresh_finds.fresh_finds.utils.FileStorageService;
@@ -12,19 +13,24 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 
 @Service
 public class CategoryServiceImpl implements CategoryService {
 
     private final CategoryRepository categoryRepository;
+    private final ProductRepository productRepository;
     private final FileStorageService fileStorageService;
 
     @Value("${api.base-path:/fresh-finds/api/v1}")
     private String apiBasePath;
 
-    public CategoryServiceImpl(CategoryRepository categoryRepository, FileStorageService fileStorageService) {
+    public CategoryServiceImpl(CategoryRepository categoryRepository,
+                               ProductRepository productRepository,
+                               FileStorageService fileStorageService) {
         this.categoryRepository = categoryRepository;
+        this.productRepository = productRepository;
         this.fileStorageService = fileStorageService;
     }
 
@@ -50,8 +56,14 @@ public class CategoryServiceImpl implements CategoryService {
         
         System.out.println("CategoryServiceImpl.getAllCategories() - Returning " + activeCategories.size() + " active categories");
         
+        // Count all categories in one query instead of one query per category
+        Map<Long, Long> productCounts = productRepository.countActiveProductsByCategory().stream()
+                .collect(Collectors.toMap(
+                        ProductRepository.CategoryProductCount::getCategoryId,
+                        ProductRepository.CategoryProductCount::getProductCount));
+
         return activeCategories.stream()
-                .map(this::mapToResponse)
+                .map(category -> mapToResponse(category, productCounts.getOrDefault(category.getId(), 0L)))
                 .collect(Collectors.toList());
     }
 
@@ -166,13 +178,17 @@ public class CategoryServiceImpl implements CategoryService {
     }
 
     private CategoryResponse mapToResponse(Category category) {
+        return mapToResponse(category, productRepository.countByCategoryIdAndIsActiveTrue(category.getId()));
+    }
+
+    private CategoryResponse mapToResponse(Category category, long productCount) {
         CategoryResponse response = new CategoryResponse();
         response.setId(category.getId());
         response.setName(category.getName());
         response.setSlug(category.getSlug());
         response.setImagePath(category.getImagePath());
         response.setDescription(category.getDescription());
-        response.setProductCount(category.getProductCount());
+        response.setProductCount((int) productCount);
         response.setDisplayOrder(category.getDisplayOrder());
         response.setIsActive(category.getIsActive());
         response.setCreatedAt(category.getCreatedAt());
