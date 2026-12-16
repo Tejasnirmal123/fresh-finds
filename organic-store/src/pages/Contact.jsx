@@ -1,5 +1,10 @@
 import React, { useState } from 'react';
 
+const ADDRESS = 'Shivraj Nagar, Pimple Saudagar, Pimpri Chinchwad';
+const MAP_QUERY = encodeURIComponent(ADDRESS);
+const MAP_EMBED_URL = `https://www.google.com/maps?q=${MAP_QUERY}&z=16&output=embed`;
+const MAP_LINK_URL = `https://www.google.com/maps/search/?api=1&query=${MAP_QUERY}`;
+
 export default function Contact() {
   const [formData, setFormData] = useState({
     name: 'John Doe',
@@ -129,7 +134,7 @@ export default function Contact() {
 
             {/* Right Column - Contact Information */}
             <div className="space-y-6">
-              {/* Our Farm */}
+              {/* Our Address */}
               <div className="bg-white rounded-xl p-6 shadow-md">
                 <div className="flex items-start gap-4">
                   <div className="w-12 h-12 bg-fresh-green-100 rounded-full flex items-center justify-center flex-shrink-0">
@@ -139,8 +144,8 @@ export default function Contact() {
                     </svg>
                   </div>
                   <div>
-                    <h3 className="font-bold text-gray-900 mb-2">Our Farm</h3>
-                    <p className="text-gray-600">123 Organic Lane, Green Valley, CA 90210</p>
+                    <h3 className="font-bold text-gray-900 mb-2">Our Address</h3>
+                    <p className="text-gray-600">{ADDRESS}</p>
                   </div>
                 </div>
               </div>
@@ -155,53 +160,38 @@ export default function Contact() {
                   </div>
                   <div>
                     <h3 className="font-bold text-gray-900 mb-2">Contact</h3>
-                    <p className="text-gray-600 mb-1">+1 (555) 123-4567</p>
-                    <a href="mailto:support@freshfinds.com" className="text-fresh-green-600 hover:text-fresh-green-700">
-                      support@freshfinds.com
+                    <a href="tel:+918600848824" className="block text-gray-600 hover:text-fresh-green-700 mb-1">
+                      +91 8600848824
+                    </a>
+                    <a href="mailto:rohit.nirmal1495@gmail.com" className="break-all text-sm sm:text-base text-fresh-green-600 hover:text-fresh-green-700">
+                      rohit.nirmal1495@gmail.com
                     </a>
                   </div>
                 </div>
               </div>
 
-              {/* Support Hours */}
-              <div className="bg-white rounded-xl p-6 shadow-md">
-                <div className="flex items-start gap-4">
-                  <div className="w-12 h-12 bg-fresh-green-100 rounded-full flex items-center justify-center flex-shrink-0">
-                    <svg className="w-6 h-6 text-fresh-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
-                    </svg>
-                  </div>
-                  <div>
-                    <h3 className="font-bold text-gray-900 mb-2">Support Hours</h3>
-                    <p className="text-gray-600 mb-1">Mon - Sat: 9:00 AM - 6:00 PM</p>
-                    <p className="text-gray-600">Sunday: Closed</p>
-                  </div>
-                </div>
-              </div>
-
               {/* Map */}
-              <div className="bg-white rounded-xl overflow-hidden shadow-md relative">
-                <div className="w-full h-64 bg-gray-200 relative">
-                  {/* Placeholder for map - you can replace with actual map component */}
-                  <div className="absolute inset-0 flex items-center justify-center">
-                    <svg className="w-24 h-24 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7" />
-                    </svg>
-                  </div>
-                  {/* Location pin */}
-                  <div className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2">
-                    <svg className="w-8 h-8 text-fresh-green-600" fill="currentColor" viewBox="0 0 20 20">
-                      <path fillRule="evenodd" d="M5.05 4.05a7 7 0 119.9 9.9L10 18.9l-4.95-4.95a7 7 0 010-9.9zM10 11a2 2 0 100-4 2 2 0 000 4z" clipRule="evenodd" />
-                    </svg>
-                  </div>
-                </div>
+              <div className="bg-white rounded-xl overflow-hidden shadow-md">
+                <iframe
+                  title="Map showing our address"
+                  src={MAP_EMBED_URL}
+                  className="w-full h-64 border-0"
+                  loading="lazy"
+                  referrerPolicy="no-referrer-when-downgrade"
+                  allowFullScreen
+                ></iframe>
                 <div className="p-4">
-                  <button className="text-fresh-green-600 font-semibold hover:text-fresh-green-700 transition-colors flex items-center gap-1">
+                  <a
+                    href={MAP_LINK_URL}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-fresh-green-600 font-semibold hover:text-fresh-green-700 transition-colors inline-flex items-center gap-1"
+                  >
                     View on Google Maps
                     <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
                     </svg>
-                  </button>
+                  </a>
                 </div>
               </div>
             </div>
