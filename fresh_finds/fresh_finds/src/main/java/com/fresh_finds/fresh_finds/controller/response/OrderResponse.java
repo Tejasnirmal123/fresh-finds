@@ -1,7 +1,7 @@
 package com.fresh_finds.fresh_finds.controller.response;
 
 import java.math.BigDecimal;
-import java.time.LocalDateTime;
+import java.time.OffsetDateTime;
 import java.util.List;
 
 public class OrderResponse {
@@ -25,7 +25,8 @@ public class OrderResponse {
     private String status;
     private String paymentStatus;
     private String notes;
-    private LocalDateTime createdAt;
+    // Sent with its UTC offset so browsers show the correct local time
+    private OffsetDateTime createdAt;
     private List<OrderItemResponse> items;
 
     public OrderResponse() {
@@ -191,11 +192,11 @@ public class OrderResponse {
         this.notes = notes;
     }
 
-    public LocalDateTime getCreatedAt() {
+    public OffsetDateTime getCreatedAt() {
         return createdAt;
     }
 
-    public void setCreatedAt(LocalDateTime createdAt) {
+    public void setCreatedAt(OffsetDateTime createdAt) {
         this.createdAt = createdAt;
     }
 

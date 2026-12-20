@@ -477,8 +477,9 @@ export default function Checkout({ onNavigate, onCartUpdate }) {
                     <span className="font-semibold">₹{cartData.subtotal ? parseFloat(cartData.subtotal).toFixed(2) : '0.00'}</span>
                   </div>
                   <div className="flex justify-between text-gray-700">
-                    <span>Shipping</span>
-                    <span className="text-fresh-green-600 font-semibold">Free</span>
+                    {/* Only informs the customer: it is not added to the total */}
+                    <span>Address &gt; 4km</span>
+                    <span className="font-semibold">₹50</span>
                   </div>
                   <div className="border-t border-gray-200 pt-3 mt-3">
                     <div className="flex justify-between">

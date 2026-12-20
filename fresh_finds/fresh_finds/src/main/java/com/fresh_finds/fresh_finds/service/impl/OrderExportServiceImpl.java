@@ -9,10 +9,13 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.OutputStreamWriter;
 import java.nio.charset.StandardCharsets;
+import java.time.format.DateTimeFormatter;
 import java.util.List;
 
 @Service
 public class OrderExportServiceImpl implements OrderExportService {
+
+    private static final DateTimeFormatter ORDER_DATE_FORMAT = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
 
     @Override
     public byte[] exportOrdersToCsv(List<OrderResponse> orders) throws IOException {
@@ -36,7 +39,7 @@ public class OrderExportServiceImpl implements OrderExportService {
             String phone = escapeCsv(order.getCustomerPhone() != null ? order.getCustomerPhone() : "");
             String orderStatus = escapeCsv(order.getStatus() != null ? order.getStatus() : "");
             String paymentStatus = escapeCsv(order.getPaymentStatus() != null ? order.getPaymentStatus() : "");
-            String orderDate = order.getCreatedAt() != null ? order.getCreatedAt().toString() : "";
+            String orderDate = order.getCreatedAt() != null ? order.getCreatedAt().format(ORDER_DATE_FORMAT) : "";
             String shippingAddress = escapeCsv(String.format("%s, %s, %s %s, %s",
                 order.getShippingStreet(),
                 order.getShippingCity(),

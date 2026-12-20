@@ -2,6 +2,7 @@ package com.fresh_finds.fresh_finds.controller;
 
 import com.fresh_finds.fresh_finds.controller.request.CreateOrderRequest;
 import com.fresh_finds.fresh_finds.controller.request.UpdateOrderRequest;
+import com.fresh_finds.fresh_finds.controller.response.OrderListResponse;
 import com.fresh_finds.fresh_finds.controller.response.OrderResponse;
 import com.fresh_finds.fresh_finds.service.OrderExportService;
 import com.fresh_finds.fresh_finds.service.OrderService;
@@ -44,14 +45,17 @@ public class OrderController {
     public ApiResponse getAllOrders(
             @RequestParam(required = false) String status,
             @RequestParam(required = false) String startDate,
-            @RequestParam(required = false) String endDate) {
-        List<OrderResponse> orders;
-        if (status != null || startDate != null || endDate != null) {
-            orders = orderService.getAllOrders(status, startDate, endDate);
-        } else {
-            orders = orderService.getAllOrders();
+            @RequestParam(required = false) String endDate,
+            @RequestParam(defaultValue = "1") int pageNo,
+            @RequestParam(defaultValue = "10") int pageSize) {
+        if (pageNo < 1) {
+            throw new IllegalArgumentException("pageNo must be 1 or more");
         }
-        return ApiResponse.buildSuccessResponse(orders);
+        if (pageSize < 1 || pageSize > 100) {
+            throw new IllegalArgumentException("pageSize must be between 1 and 100");
+        }
+        OrderListResponse response = orderService.getOrdersPage(status, startDate, endDate, pageNo, pageSize);
+        return ApiResponse.buildSuccessResponse(response);
     }
 
     @GetMapping("/download")

@@ -1237,13 +1237,15 @@ export const getUserOrders = async () => {
 };
 
 /**
- * Get all orders (Admin only)
- * @returns {Promise<Array>} List of orders
+ * Get one page of orders, newest first (Admin only)
+ * @returns {Promise<Object>} { orders, pagination }
  */
-export const getAllOrders = async (status = null, startDate = null, endDate = null) => {
+export const getAllOrders = async (status = null, startDate = null, endDate = null, pageNo = 1, pageSize = 10) => {
   try {
     let url = `${API_BASE_URL}/orders`;
     const params = new URLSearchParams();
+    params.append('pageNo', pageNo);
+    params.append('pageSize', pageSize);
     if (status) params.append('status', status);
     if (startDate) params.append('startDate', startDate);
     if (endDate) params.append('endDate', endDate);

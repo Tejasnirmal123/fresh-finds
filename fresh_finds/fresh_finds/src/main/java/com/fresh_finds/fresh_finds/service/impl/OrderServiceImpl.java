@@ -3,18 +3,30 @@ package com.fresh_finds.fresh_finds.service.impl;
 import com.fresh_finds.fresh_finds.controller.request.CreateOrderRequest;
 import com.fresh_finds.fresh_finds.controller.request.UpdateOrderRequest;
 import com.fresh_finds.fresh_finds.controller.response.OrderItemResponse;
+import com.fresh_finds.fresh_finds.controller.response.OrderListResponse;
 import com.fresh_finds.fresh_finds.controller.response.OrderResponse;
+import com.fresh_finds.fresh_finds.controller.response.PaginationInfo;
 import com.fresh_finds.fresh_finds.repository.*;
 import com.fresh_finds.fresh_finds.repository.entity.*;
 import com.fresh_finds.fresh_finds.service.CartService;
 import com.fresh_finds.fresh_finds.service.OrderService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import jakarta.persistence.EntityManager;
+import jakarta.persistence.criteria.Predicate;
 import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.OffsetDateTime;
+import java.time.ZoneId;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -32,6 +44,12 @@ public class OrderServiceImpl implements OrderService {
 
     @Value("${api.base-path:/fresh-finds/api/v1}")
     private String apiBasePath;
+
+    // Time zone the shop works in: admin date filters are days in this zone
+    @Value("${app.time-zone:Asia/Kolkata}")
+    private String businessTimeZone;
+
+    private static final Sort NEWEST_FIRST = Sort.by(Sort.Order.desc("createdAt"), Sort.Order.desc("id"));
 
     @Autowired
     public OrderServiceImpl(OrderRepository orderRepository, OrderItemRepository orderItemRepository,
@@ -183,39 +201,61 @@ public class OrderServiceImpl implements OrderService {
     @Override
     @Transactional(readOnly = true)
     public List<OrderResponse> getAllOrders(String status, String startDate, String endDate) {
-        List<Order> orders;
-        
-        // Build query based on filters
-        if (status != null && !status.isEmpty()) {
-            if (startDate != null && !startDate.isEmpty() && endDate != null && !endDate.isEmpty()) {
-                // Filter by status and date range
-                java.time.LocalDate start = java.time.LocalDate.parse(startDate);
-                java.time.LocalDate end = java.time.LocalDate.parse(endDate);
-                orders = orderRepository.findByStatusAndCreatedAtBetweenOrderByCreatedAtDesc(
-                    status, 
-                    start.atStartOfDay(), 
-                    end.atTime(23, 59, 59)
-                );
-            } else {
-                // Filter by status only
-                orders = orderRepository.findByStatusOrderByCreatedAtDesc(status);
-            }
-        } else if (startDate != null && !startDate.isEmpty() && endDate != null && !endDate.isEmpty()) {
-            // Filter by date range only
-            java.time.LocalDate start = java.time.LocalDate.parse(startDate);
-            java.time.LocalDate end = java.time.LocalDate.parse(endDate);
-            orders = orderRepository.findByCreatedAtBetweenOrderByCreatedAtDesc(
-                start.atStartOfDay(), 
-                end.atTime(23, 59, 59)
-            );
-        } else {
-            // No filters
-            orders = orderRepository.findAllByOrderByCreatedAtDesc();
-        }
-        
-        return orders.stream()
+        return orderRepository.findAll(buildOrderFilter(status, startDate, endDate), NEWEST_FIRST).stream()
                 .map(this::mapToOrderResponse)
                 .collect(Collectors.toList());
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public OrderListResponse getOrdersPage(String status, String startDate, String endDate, int pageNo, int pageSize) {
+        Page<Order> page = orderRepository.findAll(
+                buildOrderFilter(status, startDate, endDate),
+                PageRequest.of(pageNo - 1, pageSize, NEWEST_FIRST));
+
+        List<OrderResponse> orders = page.getContent().stream()
+                .map(this::mapToOrderResponse)
+                .collect(Collectors.toList());
+
+        PaginationInfo pagination = new PaginationInfo(
+                pageNo, page.getTotalPages(), page.getTotalElements(), pageSize,
+                page.hasNext(), page.hasPrevious());
+        return new OrderListResponse(orders, pagination);
+    }
+
+    private Specification<Order> buildOrderFilter(String status, String startDate, String endDate) {
+        return (root, query, cb) -> {
+            List<Predicate> predicates = new ArrayList<>();
+            if (status != null && !status.isBlank()) {
+                predicates.add(cb.equal(root.get("status"), status));
+            }
+            if (startDate != null && !startDate.isBlank()) {
+                predicates.add(cb.greaterThanOrEqualTo(root.<LocalDateTime>get("createdAt"),
+                        startOfBusinessDay(LocalDate.parse(startDate))));
+            }
+            if (endDate != null && !endDate.isBlank()) {
+                // Up to, but not including, the start of the next day
+                predicates.add(cb.lessThan(root.<LocalDateTime>get("createdAt"),
+                        startOfBusinessDay(LocalDate.parse(endDate).plusDays(1))));
+            }
+            return cb.and(predicates.toArray(new Predicate[0]));
+        };
+    }
+
+    // Order times are stored in the server's clock zone (UTC on Railway), without a zone
+    private LocalDateTime startOfBusinessDay(LocalDate day) {
+        return day.atStartOfDay(ZoneId.of(businessTimeZone))
+                .withZoneSameInstant(ZoneId.systemDefault())
+                .toLocalDateTime();
+    }
+
+    private OffsetDateTime toBusinessTime(LocalDateTime serverTime) {
+        if (serverTime == null) {
+            return null;
+        }
+        return serverTime.atZone(ZoneId.systemDefault())
+                .withZoneSameInstant(ZoneId.of(businessTimeZone))
+                .toOffsetDateTime();
     }
 
     @Override
@@ -262,7 +302,7 @@ public class OrderServiceImpl implements OrderService {
         response.setStatus(order.getStatus());
         response.setPaymentStatus(order.getPaymentStatus());
         response.setNotes(order.getNotes());
-        response.setCreatedAt(order.getCreatedAt());
+        response.setCreatedAt(toBusinessTime(order.getCreatedAt()));
         response.setItems(itemResponses);
 
         return response;

@@ -1,6 +1,35 @@
 import React, { useState, useEffect } from 'react';
 import { getAllOrders, updateOrderStatus, downloadOrdersAsCsv } from '../../services/api';
 
+const PAGE_SIZE = 10;
+
+const WHATSAPP_MESSAGE = `*Nirmal Farm*
+Your fresh and healthy *Nirmal Farm Vegetable Basket* is scheduled for delivery this coming *Saturday*!
+*Thank you for being a part of the Nirmal Farm Family!*`;
+
+// WhatsApp needs the number as digits with the country code, e.g. 919876543210
+const toWhatsAppNumber = (phone) => {
+  if (!phone) return null;
+  const digits = phone.replace(/\D/g, '').replace(/^0+/, '');
+  if (/^[6-9]\d{9}$/.test(digits)) return `91${digits}`; // Indian mobile typed without +91
+  if (/^91[6-9]\d{9}$/.test(digits)) return digits;
+  if (phone.trim().startsWith('+') && digits.length >= 8 && digits.length <= 15) return digits; // other countries
+  return null;
+};
+
+const getWhatsAppLink = (phone) => {
+  const number = toWhatsAppNumber(phone);
+  return number ? `https://wa.me/${number}?text=${encodeURIComponent(WHATSAPP_MESSAGE)}` : null;
+};
+
+function WhatsAppIcon() {
+  return (
+    <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z" />
+    </svg>
+  );
+}
+
 export default function OrdersList() {
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -11,10 +40,12 @@ export default function OrdersList() {
   const [endDate, setEndDate] = useState('');
   const [updatingOrderId, setUpdatingOrderId] = useState(null);
   const [downloading, setDownloading] = useState(false);
+  const [currentPage, setCurrentPage] = useState(1);
+  const [pagination, setPagination] = useState({ totalPages: 0, totalItems: 0, hasNext: false, hasPrevious: false });
 
   useEffect(() => {
     loadOrders();
-  }, [statusFilter, startDate, endDate]);
+  }, [statusFilter, startDate, endDate, currentPage]);
 
   const loadOrders = async () => {
     try {
@@ -23,9 +54,17 @@ export default function OrdersList() {
       const data = await getAllOrders(
         statusFilter || null,
         startDate || null,
-        endDate || null
+        endDate || null,
+        currentPage,
+        PAGE_SIZE
       );
-      setOrders(data || []);
+      setOrders(data?.orders || []);
+      setPagination({
+        totalPages: data?.pagination?.totalPages || 0,
+        totalItems: data?.pagination?.totalItems || 0,
+        hasNext: data?.pagination?.hasNext || false,
+        hasPrevious: data?.pagination?.hasPrevious || false,
+      });
     } catch (err) {
       console.error('Error loading orders:', err);
       setError(err.message || 'Failed to load orders');
@@ -90,16 +129,30 @@ export default function OrdersList() {
     }
   };
 
+  // Changing a filter starts again from the first page
+  const changeFilter = (setter) => (e) => {
+    setter(e.target.value);
+    setCurrentPage(1);
+  };
+
   const clearFilters = () => {
     setStatusFilter('');
     setStartDate('');
     setEndDate('');
+    setCurrentPage(1);
+  };
+
+  const handlePageChange = (page) => {
+    if (page < 1 || page > pagination.totalPages || page === currentPage) return;
+    setCurrentPage(page);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const formatDate = (dateString) => {
     if (!dateString) return 'N/A';
     const date = new Date(dateString);
     return date.toLocaleDateString('en-IN', {
+      timeZone: 'Asia/Kolkata',
       year: 'numeric',
       month: 'short',
       day: 'numeric',
@@ -169,7 +222,7 @@ export default function OrdersList() {
         <div>
           <h2 className="text-2xl font-bold text-gray-900">All Orders</h2>
           <p className="text-gray-600 text-sm mt-1">
-            {orders.length} {orders.length === 1 ? 'order' : 'orders'} found
+            {pagination.totalItems} {pagination.totalItems === 1 ? 'order' : 'orders'} found
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -213,7 +266,7 @@ export default function OrdersList() {
             </label>
             <select
               value={statusFilter}
-              onChange={(e) => setStatusFilter(e.target.value)}
+              onChange={changeFilter(setStatusFilter)}
               className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-fresh-green-600"
             >
               <option value="">All Statuses</option>
@@ -232,7 +285,7 @@ export default function OrdersList() {
             <input
               type="date"
               value={startDate}
-              onChange={(e) => setStartDate(e.target.value)}
+              onChange={changeFilter(setStartDate)}
               className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-fresh-green-600"
             />
           </div>
@@ -243,7 +296,7 @@ export default function OrdersList() {
             <input
               type="date"
               value={endDate}
-              onChange={(e) => setEndDate(e.target.value)}
+              onChange={changeFilter(setEndDate)}
               className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-fresh-green-600"
             />
           </div>
@@ -359,6 +412,26 @@ export default function OrdersList() {
                     <p className="text-sm text-gray-600">
                       {order.items?.length || 0} {order.items?.length === 1 ? 'item' : 'items'}
                     </p>
+                    {getWhatsAppLink(order.customerPhone) ? (
+                      <a
+                        href={getWhatsAppLink(order.customerPhone)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="mt-2 inline-flex items-center gap-2 px-3 py-1.5 bg-green-600 text-white text-sm font-semibold rounded-lg hover:bg-green-700 transition-colors"
+                      >
+                        <WhatsAppIcon />
+                        Send Message
+                      </a>
+                    ) : (
+                      <span
+                        title="No valid phone number"
+                        aria-disabled="true"
+                        className="mt-2 inline-flex items-center gap-2 px-3 py-1.5 bg-gray-200 text-gray-500 text-sm font-semibold rounded-lg cursor-not-allowed"
+                      >
+                        <WhatsAppIcon />
+                        Send Message
+                      </span>
+                    )}
                     <button
                       onClick={() => setSelectedOrder(selectedOrder === order.id ? null : order.id)}
                       className="mt-2 text-fresh-green-600 hover:text-fresh-green-700 font-semibold text-sm flex items-center gap-1 md:ml-auto"
@@ -457,6 +530,45 @@ export default function OrdersList() {
               </div>
             </div>
           ))}
+        </div>
+      )}
+
+      {/* Pagination */}
+      {pagination.totalPages > 1 && (
+        <div className="flex flex-col items-center gap-3 pt-2">
+          <div className="text-sm text-gray-600">
+            Page {currentPage} of {pagination.totalPages} ({pagination.totalItems} total orders)
+          </div>
+          <div className="flex flex-wrap items-center justify-center gap-2">
+            <button
+              onClick={() => handlePageChange(currentPage - 1)}
+              disabled={!pagination.hasPrevious}
+              className="px-4 py-2 text-sm border border-gray-300 rounded-lg disabled:opacity-50 disabled:cursor-not-allowed hover:bg-gray-100 transition-colors text-gray-700"
+            >
+              Previous
+            </button>
+            {Array.from({ length: pagination.totalPages }, (_, i) => i + 1).map((page) => (
+              <button
+                key={page}
+                onClick={() => handlePageChange(page)}
+                aria-current={currentPage === page ? 'page' : undefined}
+                className={`px-4 py-2 text-sm border rounded-lg transition-colors min-w-[40px] ${
+                  currentPage === page
+                    ? 'bg-fresh-green-600 text-white border-fresh-green-600 font-semibold'
+                    : 'border-gray-300 hover:bg-gray-100 text-gray-700'
+                }`}
+              >
+                {page}
+              </button>
+            ))}
+            <button
+              onClick={() => handlePageChange(currentPage + 1)}
+              disabled={!pagination.hasNext}
+              className="px-4 py-2 text-sm border border-gray-300 rounded-lg disabled:opacity-50 disabled:cursor-not-allowed hover:bg-gray-100 transition-colors text-gray-700"
+            >
+              Next
+            </button>
+          </div>
         </div>
       )}
     </div>
